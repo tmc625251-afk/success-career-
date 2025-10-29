@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lion Pro - Admin Panel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #8A2BE2; /* Violet to match user app */
+            --secondary-color: #2c3e50; /* Darker sidebar */
+            --sidebar-text: #bdc3c7;
+            --sidebar-active-bg: #34495e;
+            --background-color: #ecf0f1;
+            --white: #ffffff;
+            --text-color: #34495e;
+            --gray: #7f8c8d;
+            --success-color: #27ae60;
+            --danger-color: #c0392b;
+            --warning-color: #f39c12;
+            --info-color: #2980b9;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Hind Siliguri', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background-color);
+            height: 100vh;
+            display: flex;
+        }
+
+        .sidebar {
+            width: 260px;
+            background-color: var(--secondary-color);
+            color: var(--white);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            transition: transform 0.3s ease-in-out;
+            z-index: 1000;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            border-bottom: 1px solid #34495e;
+        }
+        .sidebar-header i { margin-right: 10px; }
+        .sidebar-header .close-btn { display: none; font-size: 28px; cursor: pointer; position: absolute; right: 15px; top: 15px; }
+
+        .sidebar-nav { list-style: none; flex-grow: 1; padding-top: 10px; overflow-y: auto; }
+        .nav-item { padding: 15px 20px; cursor: pointer; display: flex; align-items: center; color: var(--sidebar-text); border-left: 4px solid transparent; transition: background-color 0.2s ease, color 0.2s ease; }
+        .nav-item:hover { background-color: var(--sidebar-active-bg); color: var(--white); }
+        .nav-item.active { background-color: var(--primary-color); color: var(--white); }
+        .nav-item i { margin-right: 15px; width: 20px; text-align: center; font-size: 1.1rem; }
+        .sidebar-footer { padding: 20px; text-align: center; font-size: 14px; color: var(--gray); border-top: 1px solid #34495e; }
+
+        .main-content { flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 15px 30px; background-color: var(--white); box-shadow: 0 2px 4px rgba(0,0,0,0.05); flex-shrink: 0; position: sticky; top: 0; z-index: 998; }
+        .menu-toggle { display: none; font-size: 24px; cursor: pointer; }
+        .header h1 { font-size: 24px; }
+        .admin-profile { display: flex; align-items: center; }
+        .admin-profile img { width: 40px; height: 40px; border-radius: 50%; margin-right: 10px; }
+
+        .page { display: none; padding: 30px; }
+        .page.active { display: block; }
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.5); z-index: 999; }
+
+        @media (max-width: 768px) {
+            body { display: block; }
+            .sidebar { position: fixed; height: 100%; transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); box-shadow: 3px 0 15px rgba(0,0,0,0.2); }
+            .sidebar-header .close-btn { display: block; }
+            .menu-toggle { display: block; }
+            .overlay.active { display: block; }
+            .page { padding: 15px; }
+            .header { padding: 15px; }
+        }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+        .stat-card { background-color: var(--white); padding: 20px; border-radius: 8px; display: flex; align-items: center; box-shadow: 0 4px 8px rgba(0,0,0,0.05); }
+        .stat-card i { font-size: 32px; margin-right: 20px; padding: 15px; border-radius: 50%; color: var(--white); }
+        .stat-card .info h3 { margin: 0; font-size: 16px; color: var(--gray); }
+        .stat-card .info p { margin: 5px 0 0; font-size: 28px; font-weight: bold; }
+        .card-1 i { background-color: var(--primary-color); }
+        .card-2 i { background-color: var(--success-color); }
+        .card-3 i { background-color: var(--warning-color); }
+        .card-4 i { background-color: var(--danger-color); }
+        
+        .content-box { background-color: var(--white); padding: 20px; border-radius: 8px; margin-top: 30px; box-shadow: 0 4px 8px rgba(0,0,0,0.05); overflow-x: auto; }
+        .content-box-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;}
+        .content-box h2 { margin-bottom: 0; }
+        
+        .custom-table { width: 100%; border-collapse: collapse; color: var(--text-color); }
+        .custom-table th, .custom-table td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #dee2e6; white-space: nowrap; vertical-align: middle; }
+        .custom-table th { background-color: #f8f9fa; font-weight: 600; }
+        
+        .btn { padding: 8px 12px; border-radius: 5px; cursor: pointer; border: none; font-size: 14px; margin: 2px; text-decoration: none; display: inline-flex; align-items: center; }
+        .btn i { margin-right: 5px; }
+        .btn-sm { padding: 6px 10px; font-size: 13px; }
+        .btn-success { background-color: var(--success-color); color: white; }
+        .btn-danger { background-color: var(--danger-color); color: white; }
+        .btn-primary { background-color: var(--primary-color); color: white; }
+        .btn-warning { background-color: var(--warning-color); color: white; }
+        .btn-info { background-color: var(--info-color); color: white; }
+        
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: block; margin-bottom: .5rem; font-weight: 600; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ced4da; font-size: 1rem; }
+        
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        
+        .switch { position: relative; display: inline-block; width: 60px; height: 34px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 26px; width: 26px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--success-color); }
+        input:checked + .slider:before { transform: translateX(26px); }
+
+    </style>
+</head>
+<body>
+    <div class="overlay" id="overlay"></div>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <i class="fas fa-user-shield"></i> <span>LION PRO</span>
+            <i class="fas fa-times close-btn" id="close-btn"></i>
+        </div>
+        <ul class="sidebar-nav">
+            <li class="nav-item active" onclick="showPage('dashboard', this)"><i class="fas fa-tachometer-alt"></i> ড্যাশবোর্ড</li>
+            <li class="nav-item" onclick="showPage('users', this)"><i class="fas fa-users"></i> ব্যবহারকারী পরিচালনা</li>
+            <li class="nav-item" onclick="showPage('withdrawals', this)"><i class="fas fa-hand-holding-usd"></i> উইথড্র অনুরোধ</li>
+            <li class="nav-item" onclick="showPage('transactions', this)"><i class="fas fa-exchange-alt"></i> সকল লেনদেন</li>
+            <li class="nav-item" onclick="showPage('projects', this)"><i class="fas fa-tasks"></i> প্রজেক্ট পরিচালনা</li>
+            <li class="nav-item" onclick="showPage('notice', this)"><i class="fas fa-bullhorn"></i> নোটিশ ও ব্যানার</li>
+            <li class="nav-item" onclick="showPage('settings', this)"><i class="fas fa-cog"></i> ওয়েবসাইট সেটিংস</li>
+        </ul>
+        <div class="sidebar-footer"> &copy; 2025 Lion Pro Admin </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="header">
+            <div style="display: flex; align-items: center;">
+                <i class="fas fa-bars menu-toggle" id="menu-toggle"></i>
+                <h1 id="page-title" style="margin-left: 15px; font-size: 22px;">ড্যাশবোর্ড</h1>
+            </div>
+            <div class="admin-profile">
+                <img src="https://i.ibb.co/NnqYn1B/avatar-placeholder.png" alt="Admin">
+                <span>অ্যাডমিন</span>
+            </div>
+        </header>
+
+        <!-- Page: Dashboard -->
+        <section id="dashboard" class="page active">
+            <!-- Content is loaded by JS -->
+        </section>
+
+        <!-- Page: Users -->
+        <section id="users" class="page">
+            <div class="content-box">
+                <div class="content-box-header">
+                     <h2>সকল ব্যবহারকারী</h2>
+                     <input type="search" placeholder="ব্যবহারকারী খুঁজুন..." style="padding: 8px; border-radius: 5px; border: 1px solid #ddd;">
+                </div>
+                <table class="custom-table">
+                    <thead><tr><th>আইডি</th><th>নাম</th><th>যোগদান</th><th>ব্যালেন্স</th><th>নেটওয়ার্ক</th><th>অ্যাকশন</th></tr></thead>
+                    <tbody>
+                        <tr><td>user_101</td><td>মোঃ শরিফুল</td><td>25-10-2025</td><td>৳ 68.00</td><td><button class="btn btn-info btn-sm">দেখুন</button></td><td><button class="btn btn-primary btn-sm">বিস্তারিত</button></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Page: Withdrawals -->
+        <section id="withdrawals" class="page">
+            <div class="content-box">
+                <h2>উইথড্র অনুরোধসমূহ</h2>
+                <table class="custom-table">
+                    <thead><tr><th>ইউজার আইডি</th><th>পরিমাণ</th><th>মাধ্যম</th><th>নম্বর</th><th>তারিখ</th><th>অ্যাকশন</th></tr></thead>
+                    <tbody>
+                         <tr><td>user_102</td><td>৳ 200</td><td>বিকাশ</td><td>017********</td><td>28-10-2025</td><td><button class="btn btn-success">অ্যাপ্রুভ</button><button class="btn btn-danger">রিজেক্ট</button></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        
+        <!-- Page: All Transactions -->
+        <section id="transactions" class="page">
+            <div class="content-box">
+                <h2>সকল লেনদেন</h2>
+                 <table class="custom-table">
+                    <thead><tr><th>ট্রানজেকশন ID</th><th>ইউজার আইডি</th><th>বিবরণ</th><th>পরিমাণ</th><th>তারিখ</th></tr></thead>
+                    <tbody>
+                        <tr><td>TXN5001</td><td>user_101</td><td>উইথড্র অ্যাপ্রুভ</td><td style="color:red;">- ৳500</td><td>28-10-2025</td></tr>
+                        <tr><td>TXN5002</td><td>user_102</td><td>রেফারেল বোনাস</td><td style="color:green;">+ ৳50</td><td>28-10-2025</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Page: Projects -->
+        <section id="projects" class="page">
+            <div class="content-box">
+                <h2>প্রজেক্ট পরিচালনা</h2>
+                 <p style="margin-bottom: 20px; color: var(--gray);">এখান থেকে অ্যাপের প্রতিটি প্রজেক্ট চালু বা বন্ধ করতে পারবেন এবং মূল্য পরিবর্তন করতে পারবেন।</p>
+                <table class="custom-table">
+                     <thead><tr><th>প্রজেক্টের নাম</th><th>স্ট্যাটাস</th><th>অ্যাকশন</th></tr></thead>
+                     <tbody id="project-list-table">
+                        <!-- Project list will be dynamically inserted here by JS -->
+                     </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Page: Notice -->
+        <section id="notice" class="page">
+            <div class="content-box">
+                <h2>অ্যাপের ব্যানার/নোটিশ পরিবর্তন</h2>
+                <form>
+                    <div class="form-group"><label for="notice-title">শিরোনাম</label><input type="text" id="notice-title" value="মাত্র ২৫০ টাকা দিয়ে লাইফ টাইম বিজনেস শুরু করুন"></div>
+                    <div class="form-group"><label for="notice-desc">ছোট বিবরণ</label><textarea id="notice-desc" rows="3">LION PRO digital business</textarea></div>
+                    <button type="submit" class="btn btn-primary">আপডেট করুন</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Page: Settings -->
+        <section id="settings" class="page">
+            <!-- Settings content -->
+        </section>
+    </main>
+
+    <script>
+        const sidebar = document.getElementById('sidebar');
+        const menuToggle = document.getElementById('menu-toggle');
+        const closeBtn = document.getElementById('close-btn');
+        const overlay = document.getElementById('overlay');
+
+        function openSidebar() { sidebar.classList.add('open'); overlay.classList.add('active'); }
+        function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('active'); }
+
+        menuToggle.addEventListener('click', openSidebar);
+        closeBtn.addEventListener('click', closeSidebar);
+        overlay.addEventListener('click', closeSidebar);
+
+        function showPage(pageId, element) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            const activePage = document.getElementById(pageId);
+            if (activePage) activePage.classList.add('active');
+            
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            element.classList.add('active');
+
+            document.getElementById('page-title').innerText = element.innerText;
+            if (window.innerWidth <= 768) closeSidebar();
+        }
+        
+        // --- Dynamic Content Loading ---
+        document.addEventListener('DOMContentLoaded', () => {
+             // Load Dashboard Content
+             const dashboardPage = document.getElementById('dashboard');
+             if(dashboardPage) {
+                 dashboardPage.innerHTML = `
+                    <div class="stats-grid">
+                        <div class="stat-card"><i class="fas fa-users card-1"></i><div class="info"><h3>মোট ব্যবহারকারী</h3><p>1,250</p></div></div>
+                        <div class="stat-card"><i class="fas fa-wallet card-2"></i><div class="info"><h3>মোট আয়</h3><p>৳ 55,340</p></div></div>
+                        <div class="stat-card"><i class="fas fa-hourglass-half card-3"></i><div class="info"><h3>পেন্ডিং উইথড্র</h3><p>15</p></div></div>
+                        <div class="stat-card"><i class="fas fa-user-plus card-4"></i><div class="info"><h3>আজকের নতুন</h3><p>45</p></div></div>
+                    </div>
+                    <div class="content-box">
+                        <h2>সাম্প্রতিক লেনদেন</h2>
+                        <table class="custom-table">
+                           <thead><tr><th>ইউজার আইডি</th><th>বিবরণ</th><th>পরিমাণ</th><th>তারিখ</th></tr></thead>
+                           <tbody>
+                                <tr><td>user_101</td><td>উইথড্র অ্যাপ্রুভ</td><td style="color:red;">- ৳500</td><td>28-10-2025</td></tr>
+                                <tr><td>user_102</td><td>রেফারেল বোনাস</td><td style="color:green;">+ ৳50</td><td>28-10-2025</td></tr>
+                           </tbody>
+                        </table>
+                    </div>
+                 `;
+             }
+
+             // Load Projects List
+             const projectListContainer = document.getElementById('project-list-table');
+             const projects = [
+                'মোবাইল রিচার্জ', 'মাইক্রোজব', 'ড্রাইভ অফার', 'রিলিং', 'এড ইনকাম', 'ফেসবুক একাউন্ট সেল', 'জিমেইল একাউন্ট সেল', 
+                'ওয়েলকাম অফার', 'মাসিক বেতন', 'সোশ্যাল মিডিয়া', 'ডেভলপার ইনকাম', 'সাপ্তাহিক ক্যাডেট বোনাস', 'মাসিক ক্যাডেট বোনাস', 
+                'অটোস্পিন ইনকাম', 'হোয়াটসঅ্যাপ একাউন্ট সেল', 'টেলিগ্রাম একাউন্ট সেল'
+             ];
+
+             if (projectListContainer) {
+                 let tableHTML = '';
+                 projects.forEach((project, index) => {
+                     const isChecked = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(index) ? 'checked' : ''; // Check first 11 for demo
+                     tableHTML += `
+                        <tr>
+                            <td>${project}</td>
+                            <td><label class="switch"><input type="checkbox" ${isChecked}><span class="slider"></span></label></td>
+                            <td><button class="btn btn-warning btn-sm"><i class="fas fa-edit"></i> এডিট</button></td>
+                        </tr>
+                     `;
+                 });
+                 projectListContainer.innerHTML = tableHTML;
+             }
+        });
+    </script>
+</body>
+</html>
+```
